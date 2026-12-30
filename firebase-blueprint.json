@@ -1,0 +1,515 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "Site Content",
+      "description": "Published or draft page sections, business info, design theme tokens, and SEO settings for the VUÉ website.",
+      "type": "object",
+      "properties": {
+        "pageKey": {
+          "type": "string",
+          "description": "Page or settings scope key (e.g., home, about, menu, gallery, contact, business_info, design, seo, legal).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title for this content document.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication status controlling public visibility.",
+          "enum": ["published", "draft"]
+        },
+        "data": {
+          "type": "object",
+          "description": "Structured content map for the page, business info, design tokens, or SEO fields."
+        },
+        "version": {
+          "type": "number",
+          "description": "Monotonic revision number."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last modification."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Authenticated admin UID who saved this document.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["pageKey", "title", "status", "data", "version", "updatedAt", "updatedBy"]
+    },
+    "MenuCategory": {
+      "title": "Menu Category",
+      "description": "Ordered category grouping for VUÉ menu dishes.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Category display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "When true, hidden from public visitors."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that updated this category.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["label", "sortOrder", "hidden", "updatedAt", "updatedBy"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "Individual dish entry shown on /menu and optionally featured on Home.",
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "type": "string",
+          "description": "Parent menu_categories document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Dish title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "description": "Short dish description.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "diet": {
+          "type": "string",
+          "description": "Dietary classification.",
+          "enum": ["veg", "non-veg"]
+        },
+        "priceLabel": {
+          "type": "string",
+          "description": "Display price label (e.g., ₹295 or Price on request).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photo": {
+          "type": "string",
+          "description": "Relative asset path or HTTPS URL for the dish photo.",
+          "maxLength": 500
+        },
+        "photoAlt": {
+          "type": "string",
+          "description": "Accessible alt text for the dish photo.",
+          "maxLength": 200
+        },
+        "isIllustrative": {
+          "type": "boolean",
+          "description": "Whether the photo is marked as an illustrative image."
+        },
+        "featuredOnHome": {
+          "type": "boolean",
+          "description": "Whether the dish is selected for the Home page preview."
+        },
+        "soldOut": {
+          "type": "boolean",
+          "description": "Marks dish temporarily sold out."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Hides dish from public visitors."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index."
+        },
+        "includes": {
+          "type": "array",
+          "description": "Optional bounded list of accompaniments (max 15 items)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that updated this item.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["categoryId", "name", "description", "diet", "priceLabel", "soldOut", "hidden", "featuredOnHome", "sortOrder", "updatedAt", "updatedBy"]
+    },
+    "GalleryPhoto": {
+      "title": "Gallery Photo",
+      "description": "Photo entry displayed in /gallery and optionally featured on Home.",
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "Relative asset path or HTTPS URL for the image (empty string for un-uploaded placeholder slots).",
+          "maxLength": 500
+        },
+        "alt": {
+          "type": "string",
+          "description": "Accessible alt text.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "caption": {
+          "type": "string",
+          "description": "Short caption or team member name shown on hover, cards, and lightbox.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Gallery filter category.",
+          "enum": ["Exterior", "Interior", "Our Team"]
+        },
+        "aspectClass": {
+          "type": "string",
+          "description": "Masonry aspect ratio class.",
+          "enum": ["aspect-[4/3]", "aspect-[4/5]", "aspect-square", "aspect-[3/4]"]
+        },
+        "placeholderLabel": {
+          "type": "string",
+          "description": "Optional placeholder label shown until a real photo is uploaded.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Optional role title for Our Team cards.",
+          "maxLength": 80
+        },
+        "teamSlot": {
+          "type": "string",
+          "description": "Layout slot type for Our Team entries.",
+          "enum": ["none", "owner", "manager", "staff"]
+        },
+        "isFeaturedHero": {
+          "type": "boolean",
+          "description": "Marks the large featured photo at the top of the Gallery page."
+        },
+        "isIllustrative": {
+          "type": "boolean",
+          "description": "Whether the image is labelled illustrative."
+        },
+        "featuredOnHome": {
+          "type": "boolean",
+          "description": "Whether the photo appears in the Home Gallery preview."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "When true, hidden from public visitors."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that updated this photo.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["src", "alt", "caption", "category", "featuredOnHome", "hidden", "sortOrder", "updatedAt", "updatedBy"]
+    },
+    "MediaItem": {
+      "title": "Media Item",
+      "description": "Metadata registry for uploaded images and videos (no raw blobs stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable media title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "url": {
+          "type": "string",
+          "description": "Public asset path or HTTPS URL.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "alt": {
+          "type": "string",
+          "description": "Alt text for accessibility.",
+          "maxLength": 240
+        },
+        "kind": {
+          "type": "string",
+          "description": "Media resource type.",
+          "enum": ["image", "video"]
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Validated MIME type string.",
+          "maxLength": 100
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID that added this item.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["title", "url", "kind", "createdAt", "updatedBy"]
+    },
+    "Enquiry": {
+      "title": "Reservation Enquiry",
+      "description": "Public visitor reservation or contact message. Public create-only; PII readable and editable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Visitor full name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Visitor contact phone number.",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[+\\d\\s\\-()]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Preferred reservation date (YYYY-MM-DD).",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "time": {
+          "type": "string",
+          "description": "Preferred reservation time slot.",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "guests": {
+          "type": "string",
+          "description": "Number of guests.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "occasion": {
+          "type": "string",
+          "description": "Optional occasion note.",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional message from the visitor.",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Workflow status managed by admin.",
+          "enum": ["new", "confirmed", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        }
+      },
+      "required": ["name", "phone", "date", "time", "guests", "status", "createdAt"]
+    },
+    "VersionSnapshot": {
+      "title": "Version Snapshot",
+      "description": "Immutable admin edit snapshot used for one-click restore in Version History.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "description": "Scope of snapshot (e.g., site_content, menu, gallery, design).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "description": "Short summary label shown in history list.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "payload": {
+          "type": "object",
+          "description": "Snapshot data map for restore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the snapshot."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created this snapshot.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["scope", "label", "payload", "createdAt", "createdBy"]
+    },
+    "AdminRecord": {
+      "title": "Admin Role Record",
+      "description": "Trusted allowlist record marking a Firebase UID as a VUÉ website administrator.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the administrator.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "description": "Role label.",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when granted."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "SystemMeta": {
+      "title": "System Metadata",
+      "description": "Database initialization marker to prevent accidental duplicate seeding.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial VUÉ defaults have been imported."
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial seed."
+        },
+        "seededBy": {
+          "type": "string",
+          "description": "Admin UID who triggered initial seed.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Current CMS schema version."
+        }
+      },
+      "required": ["seeded", "seededAt", "seededBy", "schemaVersion"]
+    },
+    "MediaBlob": {
+      "title": "Media Blob",
+      "description": "Single compressed image stored permanently in Cloud Firestore (capped under 750 KB).",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "description": "Base64 data URL of compressed JPEG, PNG, or WebP image.",
+          "minLength": 30,
+          "maxLength": 750000
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"]
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "Approximate decoded image size in bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["dataUrl", "mimeType", "sizeBytes", "createdAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Page copy, business info, design theme tokens, and SEO settings. Public visitors can only read published docs."
+    },
+    "/menu_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Menu categories ordered for display. Public visitors can only read non-hidden categories."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu dishes and prices. Public visitors can only read non-hidden dishes."
+    },
+    "/gallery_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Gallery image entries. Public visitors can only read non-hidden photos."
+    },
+    "/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Media metadata registry. Admin-only read/write."
+    },
+    "/media_blobs/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaBlob" },
+      "description": "Permanent compressed uploaded photos. Public single-doc get by ID; admin-only create/delete."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Visitor reservation and contact enquiries. Public create-only with strict validation; admin-only read/update/delete."
+    },
+    "/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/VersionSnapshot" },
+      "description": "Immutable admin version snapshots for one-click restore. Admin-only."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin allowlist. No client writes permitted to prevent privilege escalation."
+    },
+    "/system_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SystemMeta" },
+      "description": "Seed completion and schema version markers. Admin-only."
+    }
+  }
+}

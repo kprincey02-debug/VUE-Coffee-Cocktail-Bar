@@ -1,0 +1,6 @@
+{
+  "name": "VUÉ – Coffee & Cocktail Bar",
+  "description": "Header navigation for VUÉ – Coffee & Cocktail Bar, Dhanbad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

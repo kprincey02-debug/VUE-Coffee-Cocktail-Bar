@@ -1,0 +1,353 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'kprincey02@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    // Safe single-slash relative path or https/http URL (blocks javascript:, data:, and protocol-relative //)
+    function isSafeUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val.size() == 0 ||
+        val.matches('^/[^/].*') ||
+        val == '/' ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*')
+      );
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['pageKey', 'title', 'status', 'data', 'version', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['pageKey', 'title', 'status', 'data', 'version', 'updatedAt', 'updatedBy']) &&
+        isValidId(data.pageKey) &&
+        data.pageKey.size() <= 64 &&
+        isNonEmptyString(data.title, 1, 160) &&
+        data.status in ['published', 'draft'] &&
+        data.data is map &&
+        data.data.size() <= 100 &&
+        data.version is number &&
+        data.version >= 1 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidMenuCategory(data) {
+      return data.keys().hasAll(['label', 'sortOrder', 'hidden', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['label', 'sortOrder', 'hidden', 'updatedAt', 'updatedBy']) &&
+        isNonEmptyString(data.label, 1, 80) &&
+        data.sortOrder is number &&
+        data.sortOrder >= 0 &&
+        data.sortOrder <= 10000 &&
+        data.hidden is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidIncludesList(data) {
+      return !('includes' in data) || (
+        data.includes is list &&
+        data.includes.size() <= 15 &&
+        (data.includes.size() == 0 || (data.includes[0] is string && data.includes[0].size() <= 80))
+      );
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'categoryId', 'name', 'description', 'diet', 'priceLabel',
+          'soldOut', 'hidden', 'featuredOnHome', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'categoryId', 'name', 'description', 'diet', 'priceLabel',
+          'photo', 'photoAlt', 'isIllustrative', 'includes',
+          'soldOut', 'hidden', 'featuredOnHome', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidId(data.categoryId) &&
+        isNonEmptyString(data.name, 1, 120) &&
+        isNonEmptyString(data.description, 1, 500) &&
+        data.diet in ['veg', 'non-veg'] &&
+        isNonEmptyString(data.priceLabel, 1, 40) &&
+        (!('photo' in data) || isSafeUrl(data.photo, 500)) &&
+        isOptionalString(data, 'photoAlt', 200) &&
+        isOptionalBool(data, 'isIllustrative') &&
+        isValidIncludesList(data) &&
+        data.soldOut is bool &&
+        data.hidden is bool &&
+        data.featuredOnHome is bool &&
+        data.sortOrder is number &&
+        data.sortOrder >= 0 &&
+        data.sortOrder <= 10000 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll([
+          'src', 'alt', 'caption', 'category', 'featuredOnHome',
+          'hidden', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'src', 'alt', 'caption', 'category', 'aspectClass',
+          'placeholderLabel', 'role', 'teamSlot', 'isFeaturedHero',
+          'isIllustrative', 'featuredOnHome', 'hidden', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]) &&
+        isSafeUrl(data.src, 500) &&
+        isNonEmptyString(data.alt, 1, 240) &&
+        isNonEmptyString(data.caption, 1, 160) &&
+        data.category in ['Exterior', 'Interior', 'Our Team'] &&
+        (!('aspectClass' in data) || data.aspectClass in ['aspect-[4/3]', 'aspect-[4/5]', 'aspect-square', 'aspect-[3/4]']) &&
+        isOptionalString(data, 'placeholderLabel', 120) &&
+        isOptionalString(data, 'role', 80) &&
+        (!('teamSlot' in data) || data.teamSlot in ['none', 'owner', 'manager', 'staff']) &&
+        isOptionalBool(data, 'isFeaturedHero') &&
+        isOptionalBool(data, 'isIllustrative') &&
+        data.featuredOnHome is bool &&
+        data.hidden is bool &&
+        data.sortOrder is number &&
+        data.sortOrder >= 0 &&
+        data.sortOrder <= 10000 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll(['title', 'url', 'kind', 'createdAt', 'updatedBy']) &&
+        data.keys().hasOnly(['title', 'url', 'alt', 'kind', 'mimeType', 'sizeBytes', 'createdAt', 'updatedBy']) &&
+        isNonEmptyString(data.title, 1, 160) &&
+        isSafeUrl(data.url, 600) &&
+        data.url.size() >= 1 &&
+        isOptionalString(data, 'alt', 240) &&
+        data.kind in ['image', 'video'] &&
+        isOptionalString(data, 'mimeType', 100) &&
+        (!('sizeBytes' in data) || (data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 52428800)) &&
+        data.createdAt is timestamp &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    // Compressed permanent photos stored individually by ID (strictly capped under 750KB)
+    function isValidMediaBlob(data) {
+      return data.keys().hasAll(['dataUrl', 'mimeType', 'sizeBytes', 'createdAt', 'updatedBy']) &&
+        data.keys().hasOnly(['dataUrl', 'mimeType', 'sizeBytes', 'createdAt', 'updatedBy']) &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 30 &&
+        data.dataUrl.size() <= 750000 &&
+        data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        data.sizeBytes is number &&
+        data.sizeBytes > 0 &&
+        data.sizeBytes <= 600000 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time &&
+        isNonEmptyString(data.updatedBy, 1, 128) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'date', 'time', 'guests', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'phone', 'date', 'time', 'guests', 'occasion', 'message', 'status', 'createdAt']) &&
+        isNonEmptyString(data.name, 1, 120) &&
+        isNonEmptyString(data.phone, 7, 24) &&
+        data.phone.matches('^[+\\d\\s\\-()]+$') &&
+        isNonEmptyString(data.date, 8, 16) &&
+        isNonEmptyString(data.time, 3, 20) &&
+        isNonEmptyString(data.guests, 1, 30) &&
+        isOptionalString(data, 'occasion', 60) &&
+        isOptionalString(data, 'message', 1000) &&
+        data.status in ['new', 'confirmed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVersionSnapshot(data) {
+      return data.keys().hasAll(['scope', 'label', 'payload', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['scope', 'label', 'payload', 'createdAt', 'createdBy']) &&
+        isNonEmptyString(data.scope, 1, 64) &&
+        isNonEmptyString(data.label, 1, 160) &&
+        data.payload is map &&
+        data.payload.size() <= 100 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time &&
+        isNonEmptyString(data.createdBy, 1, 128) &&
+        data.createdBy == request.auth.uid;
+    }
+
+    function isValidSystemMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededAt', 'seededBy', 'schemaVersion']) &&
+        data.keys().hasOnly(['seeded', 'seededAt', 'seededBy', 'schemaVersion']) &&
+        data.seeded is bool &&
+        data.seededAt is timestamp &&
+        data.seededAt == request.time &&
+        isNonEmptyString(data.seededBy, 1, 128) &&
+        data.seededBy == request.auth.uid &&
+        data.schemaVersion is number &&
+        data.schemaVersion >= 1 &&
+        data.schemaVersion <= 1000;
+    }
+
+    // ---------- Collection Rules ----------
+
+    match /site_content/{docId} {
+      allow get: if isValidId(docId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isSignedIn() && isValidId(docId) && isValidSiteContent(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && isValidSiteContent(incoming()) &&
+        isAdmin() &&
+        incoming().pageKey == existing().pageKey &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'data', 'version', 'updatedAt', 'updatedBy']);
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+
+    match /menu_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().hidden == false || isAdmin());
+      allow list: if existing().hidden == false || isAdmin();
+      allow create: if isSignedIn() && isValidId(categoryId) && isValidMenuCategory(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(categoryId) && isValidMenuCategory(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'sortOrder', 'hidden', 'updatedAt', 'updatedBy']);
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    match /menu_items/{itemId} {
+      allow get: if isValidId(itemId) && (existing().hidden == false || isAdmin());
+      allow list: if existing().hidden == false || isAdmin();
+      allow create: if isSignedIn() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/menu_categories/$(incoming().categoryId));
+      allow update: if isSignedIn() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/menu_categories/$(incoming().categoryId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'name', 'description', 'diet', 'priceLabel',
+          'photo', 'photoAlt', 'isIllustrative', 'includes',
+          'soldOut', 'hidden', 'featuredOnHome', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    match /gallery_photos/{photoId} {
+      allow get: if isValidId(photoId) && (existing().hidden == false || isAdmin());
+      allow list: if existing().hidden == false || isAdmin();
+      allow create: if isSignedIn() && isValidId(photoId) && isValidGalleryPhoto(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(photoId) && isValidGalleryPhoto(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'src', 'alt', 'caption', 'category', 'aspectClass',
+          'placeholderLabel', 'role', 'teamSlot', 'isFeaturedHero',
+          'isIllustrative', 'featuredOnHome', 'hidden', 'sortOrder', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSignedIn() && isValidId(photoId) && isAdmin();
+    }
+
+    match /media_items/{mediaId} {
+      allow get: if isSignedIn() && isValidId(mediaId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(mediaId) && isValidMediaItem(incoming()) &&
+        incoming().createdAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(mediaId) && isValidMediaItem(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'alt', 'kind', 'mimeType', 'sizeBytes', 'updatedBy']);
+      allow delete: if isSignedIn() && isValidId(mediaId) && isAdmin();
+    }
+
+    // Permanent uploaded photos: public single-doc get by ID so all visitors load images; admin-only writes
+    match /media_blobs/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(mediaId) && isValidMediaBlob(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(mediaId) && isAdmin();
+    }
+
+    // Enquiries: public create-only with strict validation; PII isolated to admins
+    match /enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        existing().status != 'cancelled' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+    }
+
+    match /versions/{versionId} {
+      allow get: if isSignedIn() && isValidId(versionId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(versionId) && isValidVersionSnapshot(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(versionId) && isAdmin();
+    }
+
+    // Admin registry is strictly immutable from clients
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /system_meta/{metaId} {
+      allow get: if isSignedIn() && isValidId(metaId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isValidId(metaId) && isValidSystemMeta(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(metaId) && isValidSystemMeta(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'seededAt', 'seededBy', 'schemaVersion']);
+      allow delete: if false;
+    }
+  }
+}
