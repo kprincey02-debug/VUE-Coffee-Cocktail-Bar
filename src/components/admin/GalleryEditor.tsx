@@ -62,10 +62,12 @@ function PhotoUploadControl({
     <div className="space-y-3">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div
-          className={`relative w-full shrink-0 overflow-hidden border border-[#CDA67A]/30 bg-[#1B0F14] sm:w-[168px] ${
-            photo.category === 'Our Team' && photo.teamSlot !== 'staff'
-              ? 'aspect-[3/4]'
-              : 'aspect-[4/3]'
+          className={`relative w-full shrink-0 overflow-hidden border border-[#CDA67A]/30 bg-[#1B0F14] sm:w-[176px] ${
+            photo.category === 'Our Team'
+              ? photo.teamSlot === 'staff'
+                ? 'aspect-[16/9]'
+                : 'aspect-[3/4]'
+              : photo.aspectClass ?? 'aspect-[4/3]'
           }`}
         >
           {photo.src && !isLegacyEphemeralUploadUrl(photo.src) ? (
@@ -556,6 +558,28 @@ export function GalleryEditor({ photos, token, onChange, onNotify }: GalleryEdit
                           className="min-h-[40px] w-full border border-[#CDA67A]/35 bg-[#1B0F14] px-3 font-roboto text-[13.5px] text-[#F4E9DF] focus:border-[#CDA67A] focus:outline-none"
                         />
                       </div>
+
+                      {!isTeam && (
+                        <div>
+                          <label className="mb-1 block font-roboto text-[12px] text-[#F4E9DF]/80">
+                            Photo Shape
+                          </label>
+                          <select
+                            value={photo.aspectClass ?? 'aspect-[4/3]'}
+                            onChange={(e) =>
+                              updatePhoto(photo.id, {
+                                aspectClass: e.target.value as CmsGalleryPhoto['aspectClass'],
+                              })
+                            }
+                            className="min-h-[40px] w-full border border-[#CDA67A]/35 bg-[#1B0F14] px-3 font-roboto text-[13.5px] text-[#F4E9DF] focus:border-[#CDA67A] focus:outline-none"
+                          >
+                            <option value="aspect-[4/3]">4:3 Wide</option>
+                            <option value="aspect-square">1:1 Square</option>
+                            <option value="aspect-[4/5]">4:5 Tall</option>
+                            <option value="aspect-[3/4]">3:4 Taller</option>
+                          </select>
+                        </div>
+                      )}
                     </div>
 
                     {!isTeam && (

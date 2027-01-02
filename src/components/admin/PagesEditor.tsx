@@ -201,8 +201,12 @@ export function PagesContentEditor({
           value={about.introPhoto}
           token={token}
           alt={about.introPhotoAlt}
+          aspectClass={about.introPhotoAspect ?? 'aspect-[4/5]'}
+          fit={about.introPhotoFit ?? 'contain'}
           onChangeUrl={(introPhoto) => onChangeAbout({ ...about, introPhoto })}
           onChangeAlt={(introPhotoAlt) => onChangeAbout({ ...about, introPhotoAlt })}
+          onChangeAspect={(introPhotoAspect) => onChangeAbout({ ...about, introPhotoAspect })}
+          onChangeFit={(introPhotoFit) => onChangeAbout({ ...about, introPhotoFit })}
           onNotify={onNotify}
         />
 
@@ -258,6 +262,8 @@ export function PagesContentEditor({
                 value={exp.photo}
                 token={token}
                 alt={exp.photoAlt}
+                aspectClass={exp.photoAspect ?? 'aspect-[4/3]'}
+                fit={exp.photoFit ?? 'cover'}
                 onChangeUrl={(photo) =>
                   onChangeAbout({
                     ...about,
@@ -271,6 +277,22 @@ export function PagesContentEditor({
                     ...about,
                     experienceItems: about.experienceItems.map((it, i) =>
                       i === idx ? { ...it, photoAlt } : it
+                    ),
+                  })
+                }
+                onChangeAspect={(photoAspect) =>
+                  onChangeAbout({
+                    ...about,
+                    experienceItems: about.experienceItems.map((it, i) =>
+                      i === idx ? { ...it, photoAspect } : it
+                    ),
+                  })
+                }
+                onChangeFit={(photoFit) =>
+                  onChangeAbout({
+                    ...about,
+                    experienceItems: about.experienceItems.map((it, i) =>
+                      i === idx ? { ...it, photoFit } : it
                     ),
                   })
                 }

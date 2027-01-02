@@ -164,6 +164,16 @@ function mapCategoryDoc(id: string, data: Record<string, unknown>): CmsMenuCateg
 }
 
 function mapMenuItemDoc(id: string, data: Record<string, unknown>): CmsMenuItem {
+  const validAspect =
+    data.photoAspect === 'aspect-[4/3]' ||
+    data.photoAspect === 'aspect-[16/9]' ||
+    data.photoAspect === 'aspect-square' ||
+    data.photoAspect === 'aspect-[4/5]' ||
+    data.photoAspect === 'aspect-[3/4]'
+      ? data.photoAspect
+      : undefined;
+  const validFit =
+    data.photoFit === 'contain' || data.photoFit === 'cover' ? data.photoFit : undefined;
   return {
     id,
     categoryId: clampNonEmptyStr(data.categoryId, 128, 'new-dishes'),
@@ -173,6 +183,8 @@ function mapMenuItemDoc(id: string, data: Record<string, unknown>): CmsMenuItem 
     priceLabel: clampNonEmptyStr(data.priceLabel, 40, 'Price on request'),
     photo: typeof data.photo === 'string' ? data.photo : '',
     photoAlt: typeof data.photoAlt === 'string' ? data.photoAlt : '',
+    photoAspect: validAspect,
+    photoFit: validFit,
     isIllustrative: Boolean(data.isIllustrative),
     featuredOnHome: Boolean(data.featuredOnHome),
     soldOut: Boolean(data.soldOut),
@@ -455,6 +467,16 @@ export async function saveCmsToCloud(
           .filter(Boolean)
           .slice(0, 15)
       : [];
+    const validItemAspect =
+      item.photoAspect === 'aspect-[4/3]' ||
+      item.photoAspect === 'aspect-[16/9]' ||
+      item.photoAspect === 'aspect-square' ||
+      item.photoAspect === 'aspect-[4/5]' ||
+      item.photoAspect === 'aspect-[3/4]'
+        ? item.photoAspect
+        : undefined;
+    const validItemFit =
+      item.photoFit === 'contain' || item.photoFit === 'cover' ? item.photoFit : undefined;
     const base: CmsMenuItem = {
       id: cleanId,
       categoryId: validCatId,
@@ -470,6 +492,8 @@ export async function saveCmsToCloud(
       hidden: Boolean(item.hidden),
       sortOrder: Math.min(10000, Math.max(0, idx)),
     };
+    if (validItemAspect) base.photoAspect = validItemAspect;
+    if (validItemFit) base.photoFit = validItemFit;
     if (cleanIncludes.length > 0) {
       base.includes = cleanIncludes;
     }
@@ -621,6 +645,8 @@ export async function saveCmsToCloud(
       };
       if (item.photo !== undefined) payload.photo = item.photo;
       if (item.photoAlt !== undefined) payload.photoAlt = item.photoAlt;
+      if (item.photoAspect !== undefined) payload.photoAspect = item.photoAspect;
+      if (item.photoFit !== undefined) payload.photoFit = item.photoFit;
       if (typeof item.isIllustrative === 'boolean') payload.isIllustrative = item.isIllustrative;
       if (item.includes && item.includes.length > 0) payload.includes = item.includes;
       phase2Ops.push({ type: 'set', path: ['menu_items', item.id], data: payload });

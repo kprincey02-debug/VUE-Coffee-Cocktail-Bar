@@ -2,6 +2,26 @@ import { MENU_CATEGORIES, MENU_ITEMS, type DietType } from '../data/menu';
 import { GALLERY_PHOTOS, type GalleryCategory, type GalleryTeamSlot } from '../data/gallery';
 import { ABOUT_CONTENT, SITE_INFO } from '../data/site';
 
+export type ImageAspectOption =
+  | 'aspect-[4/3]'
+  | 'aspect-[16/9]'
+  | 'aspect-square'
+  | 'aspect-[4/5]'
+  | 'aspect-[3/4]';
+
+export type ImageFitOption = 'cover' | 'contain';
+
+export const IMAGE_ASPECT_OPTIONS: Array<{
+  value: ImageAspectOption;
+  label: string;
+}> = [
+  { value: 'aspect-[4/3]', label: '4:3 Wide' },
+  { value: 'aspect-[16/9]', label: '16:9 Banner' },
+  { value: 'aspect-square', label: '1:1 Square' },
+  { value: 'aspect-[4/5]', label: '4:5 Tall' },
+  { value: 'aspect-[3/4]', label: '3:4 Taller' },
+];
+
 export interface CmsDesign {
   primaryBg: string;
   secondaryBg: string;
@@ -49,6 +69,8 @@ export interface CmsExperienceItem {
   imageOnRight: boolean;
   photo: string;
   photoAlt: string;
+  photoAspect?: ImageAspectOption;
+  photoFit?: ImageFitOption;
 }
 
 export interface CmsAbout {
@@ -57,6 +79,8 @@ export interface CmsAbout {
   introPhoto: string;
   introPhotoAlt: string;
   introPhotoPlaceholder: string;
+  introPhotoAspect?: ImageAspectOption;
+  introPhotoFit?: ImageFitOption;
   experienceHeading: string;
   experienceItems: CmsExperienceItem[];
   goodToKnow: string[];
@@ -104,6 +128,8 @@ export interface CmsMenuItem {
   priceLabel: string;
   photo?: string;
   photoAlt?: string;
+  photoAspect?: ImageAspectOption;
+  photoFit?: ImageFitOption;
   isIllustrative?: boolean;
   featuredOnHome: boolean;
   soldOut: boolean;
@@ -227,11 +253,15 @@ export function buildDefaultCmsContent(): CmsContent {
       introPhoto: '',
       introPhotoAlt: 'VUÉ interior at Center Point Mall, Dhanbad',
       introPhotoPlaceholder: ABOUT_CONTENT.introPhotoPlaceholder,
+      introPhotoAspect: 'aspect-[4/5]',
+      introPhotoFit: 'contain',
       experienceHeading: ABOUT_CONTENT.experienceHeading,
       experienceItems: ABOUT_CONTENT.experienceItems.map((item) => ({
         ...item,
         photo: '',
         photoAlt: `${item.title} at VUÉ`,
+        photoAspect: 'aspect-[4/3]',
+        photoFit: 'cover',
       })),
       goodToKnow: [...ABOUT_CONTENT.goodToKnow],
       closingLine: ABOUT_CONTENT.closingLine,

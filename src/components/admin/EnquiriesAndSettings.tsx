@@ -397,8 +397,12 @@ export function SettingsPanel({
       <section className="space-y-4 border border-[#CDA67A]/25 bg-[#2A1920] p-5 sm:p-7">
         <div className="flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-[#CDA67A]" />
-          <h2 className="font-marcellus text-[22px] text-[#F4E9DF]">Change Admin Password</h2>
+          <h2 className="font-marcellus text-[22px] text-[#F4E9DF]">Admin Password</h2>
         </div>
+
+        <p className="max-w-[640px] font-roboto text-[13.5px] leading-relaxed text-[#F4E9DF]/78">
+          You will no longer be forced to reset your password after restarts. Your configured <strong className="text-[#CDA67A]">ADMIN_TEMP_PASSWORD</strong> secret now logs you in directly every time. To change it permanently across server restarts, update it in <strong className="text-[#F4E9DF]">Settings → Secrets</strong>.
+        </p>
 
         <form onSubmit={handlePasswordSubmit} className="max-w-[440px] space-y-4" noValidate>
           <div>

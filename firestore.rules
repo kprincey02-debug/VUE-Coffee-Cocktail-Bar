@@ -105,7 +105,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'categoryId', 'name', 'description', 'diet', 'priceLabel',
-          'photo', 'photoAlt', 'isIllustrative', 'includes',
+          'photo', 'photoAlt', 'photoAspect', 'photoFit', 'isIllustrative', 'includes',
           'soldOut', 'hidden', 'featuredOnHome', 'sortOrder', 'updatedAt', 'updatedBy'
         ]) &&
         isValidId(data.categoryId) &&
@@ -115,6 +115,8 @@ service cloud.firestore {
         isNonEmptyString(data.priceLabel, 1, 40) &&
         (!('photo' in data) || isSafeUrl(data.photo, 500)) &&
         isOptionalString(data, 'photoAlt', 200) &&
+        (!('photoAspect' in data) || data.photoAspect in ['aspect-[4/3]', 'aspect-[16/9]', 'aspect-square', 'aspect-[4/5]', 'aspect-[3/4]']) &&
+        (!('photoFit' in data) || data.photoFit in ['cover', 'contain']) &&
         isOptionalBool(data, 'isIllustrative') &&
         isValidIncludesList(data) &&
         data.soldOut is bool &&
@@ -268,7 +270,7 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/menu_categories/$(incoming().categoryId)) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'categoryId', 'name', 'description', 'diet', 'priceLabel',
-          'photo', 'photoAlt', 'isIllustrative', 'includes',
+          'photo', 'photoAlt', 'photoAspect', 'photoFit', 'isIllustrative', 'includes',
           'soldOut', 'hidden', 'featuredOnHome', 'sortOrder', 'updatedAt', 'updatedBy'
         ]);
       allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();

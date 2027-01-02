@@ -7,6 +7,7 @@ export interface AboutPhoto {
   src: string;
   alt: string;
   objectPosition?: string;
+  fit?: 'cover' | 'contain';
 }
 
 export function RevealBlock({
@@ -71,8 +72,13 @@ export function PhotoFrame({
   }, [photo?.src]);
 
   if (photo?.src && !failed) {
+    const isContain = photo.fit === 'contain';
     return (
-      <div className={`overflow-hidden bg-[#E7DACB] ${className}`}>
+      <div
+        className={`overflow-hidden ${
+          isContain ? 'border border-bronze/25 bg-[#F4E9DF] p-2 sm:p-3' : 'bg-[#E7DACB]'
+        } ${className}`}
+      >
         <CloudImg
           src={photo.src}
           alt={photo.alt}
@@ -81,7 +87,7 @@ export function PhotoFrame({
           decoding="async"
           onError={() => setFailed(true)}
           style={{ objectPosition: photo.objectPosition ?? 'center center' }}
-          className="h-full w-full object-cover"
+          className={`h-full w-full ${isContain ? 'object-contain' : 'object-cover'}`}
         />
       </div>
     );
@@ -108,8 +114,16 @@ export function About() {
   const { content } = useCms();
   const { about, businessInfo } = content;
 
+  const introAspect = about.introPhotoAspect ?? 'aspect-[4/5]';
+  const introFit = about.introPhotoFit ?? 'contain';
+  const isIntroTall = introAspect === 'aspect-[4/5]' || introAspect === 'aspect-[3/4]';
+
   const introPhoto: AboutPhoto | undefined = about.introPhoto
-    ? { src: about.introPhoto, alt: about.introPhotoAlt || about.heading }
+    ? {
+        src: about.introPhoto,
+        alt: about.introPhotoAlt || about.heading,
+        fit: introFit,
+      }
     : undefined;
 
   return (
@@ -120,11 +134,13 @@ export function About() {
     >
       <div className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-32">
         <RevealBlock>
-          <div className="grid grid-cols-1 gap-9 lg:grid-cols-[1fr_1.12fr] lg:items-center lg:gap-16 xl:gap-24">
+          <div className="grid grid-cols-1 gap-9 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16 xl:gap-24">
             <PhotoFrame
               photo={introPhoto}
               placeholderLabel={about.introPhotoPlaceholder}
-              className="aspect-[4/3] w-full lg:order-2"
+              className={`${introAspect} w-full lg:order-2 ${
+                isIntroTall ? 'mx-auto max-w-[440px] lg:ml-auto lg:mr-0' : ''
+              }`}
             />
 
             <div className="lg:order-1">
@@ -151,8 +167,11 @@ export function About() {
 
           <div className="space-y-16 sm:space-y-20 lg:space-y-24">
             {about.experienceItems.map((item) => {
+              const itemAspect = item.photoAspect ?? 'aspect-[4/3]';
+              const itemFit = item.photoFit ?? 'cover';
+              const isItemTall = itemAspect === 'aspect-[4/5]' || itemAspect === 'aspect-[3/4]';
               const photo: AboutPhoto | undefined = item.photo
-                ? { src: item.photo, alt: item.photoAlt || item.title }
+                ? { src: item.photo, alt: item.photoAlt || item.title, fit: itemFit }
                 : undefined;
               return (
                 <RevealBlock key={item.key}>
@@ -160,9 +179,9 @@ export function About() {
                     <PhotoFrame
                       photo={photo}
                       placeholderLabel={item.placeholderLabel}
-                      className={`aspect-[4/3] w-full ${
-                        item.imageOnRight ? 'lg:order-2' : 'lg:order-1'
-                      }`}
+                      className={`${itemAspect} w-full ${
+                        isItemTall ? 'mx-auto max-w-[440px]' : ''
+                      } ${item.imageOnRight ? 'lg:order-2' : 'lg:order-1'}`}
                     />
 
                     <div

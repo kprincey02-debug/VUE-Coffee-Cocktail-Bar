@@ -3,6 +3,11 @@ import { AlertTriangle, Grid, Image as ImageIcon, Trash2, Upload, X } from 'luci
 import { GALLERY_PHOTOS } from '../../data/gallery';
 import { SITE_INFO } from '../../data/site';
 import { isLegacyEphemeralUploadUrl, uploadPhotoToCloud } from '../../lib/cloudMedia';
+import {
+  IMAGE_ASPECT_OPTIONS,
+  type ImageAspectOption,
+  type ImageFitOption,
+} from '../../types/cms';
 import { CloudImg } from '../CloudImg';
 
 const BUILT_IN_ASSETS = [
@@ -22,6 +27,9 @@ interface ImageUploadFieldProps {
   onChangeUrl: (nextUrl: string) => void;
   onChangeAlt?: (nextAlt: string) => void;
   aspectClass?: string;
+  fit?: ImageFitOption;
+  onChangeAspect?: (nextAspect: ImageAspectOption) => void;
+  onChangeFit?: (nextFit: ImageFitOption) => void;
   showAlt?: boolean;
   onNotify?: (type: 'success' | 'error', text: string) => void;
 }
@@ -33,6 +41,9 @@ export function ImageUploadField({
   onChangeUrl,
   onChangeAlt,
   aspectClass = 'aspect-[4/3]',
+  fit = 'cover',
+  onChangeAspect,
+  onChangeFit,
   showAlt = true,
   onNotify,
 }: ImageUploadFieldProps) {
@@ -40,6 +51,7 @@ export function ImageUploadField({
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const isLegacyExpired = isLegacyEphemeralUploadUrl(value);
+  const isTallPreview = aspectClass === 'aspect-[4/5]' || aspectClass === 'aspect-[3/4]';
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -71,19 +83,27 @@ export function ImageUploadField({
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
           title={value ? 'Click to replace photo' : 'Click to upload photo'}
-          className={`group relative w-full shrink-0 cursor-pointer overflow-hidden border border-[#CDA67A]/35 bg-[#1B0F14] transition-colors hover:border-[#CDA67A] disabled:opacity-60 sm:w-[168px] ${aspectClass}`}
+          className={`group relative w-full shrink-0 cursor-pointer overflow-hidden border border-[#CDA67A]/35 ${
+            fit === 'contain' ? 'bg-[#F4E9DF]/95 p-1.5' : 'bg-[#1B0F14]'
+          } transition-colors hover:border-[#CDA67A] disabled:opacity-60 ${
+            isTallPreview ? 'max-w-[200px] sm:w-[176px]' : 'sm:w-[200px]'
+          } ${aspectClass}`}
         >
           {value && !isLegacyExpired ? (
             <CloudImg
               src={value}
               alt={alt || label}
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`}
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center">
               <ImageIcon className="mb-1.5 h-5 w-5 text-[#CDA67A]/70" />
-              <span className="font-roboto text-[11px] text-[#F4E9DF]/55">
+              <span
+                className={`font-roboto text-[11px] ${
+                  fit === 'contain' ? 'text-[#22141A]/70' : 'text-[#F4E9DF]/55'
+                }`}
+              >
                 {uploading ? 'Saving to Cloud…' : isLegacyExpired ? 'Re-upload photo' : 'Tap to upload'}
               </span>
             </div>
@@ -159,6 +179,61 @@ export function ImageUploadField({
               className="min-h-[40px] w-full border border-[#CDA67A]/25 bg-[#1B0F14] px-3 font-roboto text-[13px] text-[#F4E9DF] placeholder:text-[#F4E9DF]/35 focus:border-[#CDA67A] focus:outline-none"
             />
           )}
+          {(onChangeAspect || onChangeFit) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {onChangeAspect && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 font-roboto text-[11.5px] text-[#F4E9DF]/70">Shape:</span>
+                  {IMAGE_ASPECT_OPTIONS.map((opt) => {
+                    const active = aspectClass === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onChangeAspect(opt.value)}
+                        className={`min-h-[32px] cursor-pointer border px-2.5 font-roboto text-[11.5px] transition-colors ${
+                          active
+                            ? 'border-[#CDA67A] bg-[#CDA67A] font-medium text-[#22141A]'
+                            : 'border-[#CDA67A]/30 bg-[#1B0F14] text-[#F4E9DF]/80 hover:border-[#CDA67A]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {onChangeFit && (
+                <div className="flex items-center gap-1.5">
+                  <span className="mr-1 font-roboto text-[11.5px] text-[#F4E9DF]/70">Fit:</span>
+                  {(
+                    [
+                      { value: 'contain', label: 'Full Image' },
+                      { value: 'cover', label: 'Crop to Fill' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = fit === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onChangeFit(opt.value)}
+                        className={`min-h-[32px] cursor-pointer border px-2.5 font-roboto text-[11.5px] transition-colors ${
+                          active
+                            ? 'border-[#CDA67A] bg-[#CDA67A] font-medium text-[#22141A]'
+                            : 'border-[#CDA67A]/30 bg-[#1B0F14] text-[#F4E9DF]/80 hover:border-[#CDA67A]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           <p className="font-roboto text-[11px] leading-relaxed text-[#F4E9DF]/55">
             Photos uploaded here are compressed and saved permanently in your Cloud database (never lost on restarts or other devices). Click Save &amp; Publish to update the live site.
           </p>

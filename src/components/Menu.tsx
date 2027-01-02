@@ -29,7 +29,11 @@ export function DietMark({ diet }: { diet: DietType }) {
   );
 }
 
-export function DishPhoto({ item }: { item: Pick<CmsMenuItem, 'name' | 'photo' | 'photoAlt' | 'isIllustrative'> }) {
+export function DishPhoto({
+  item,
+}: {
+  item: Pick<CmsMenuItem, 'name' | 'photo' | 'photoAlt' | 'photoAspect' | 'photoFit' | 'isIllustrative'>;
+}) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -37,9 +41,11 @@ export function DishPhoto({ item }: { item: Pick<CmsMenuItem, 'name' | 'photo' |
   }, [item.photo]);
 
   if (item.photo && !failed) {
+    const aspect = item.photoAspect ?? 'aspect-[4/3]';
+    const isContain = item.photoFit === 'contain';
     return (
       <figure className="w-full shrink-0 self-start sm:w-[164px] lg:w-[176px]">
-        <div className="aspect-[4/3] w-full overflow-hidden bg-[#1B0F14]">
+        <div className={`${aspect} w-full overflow-hidden bg-[#1B0F14]`}>
           <CloudImg
             src={item.photo}
             alt={item.photoAlt || item.name}
@@ -47,7 +53,9 @@ export function DishPhoto({ item }: { item: Pick<CmsMenuItem, 'name' | 'photo' |
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+            className={`h-full w-full ${
+              isContain ? 'object-contain p-1' : 'object-cover'
+            } transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none`}
           />
         </div>
         {item.isIllustrative && (

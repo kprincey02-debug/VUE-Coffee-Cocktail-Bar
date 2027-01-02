@@ -123,6 +123,16 @@
           "description": "Accessible alt text for the dish photo.",
           "maxLength": 200
         },
+        "photoAspect": {
+          "type": "string",
+          "description": "Optional display aspect shape for the dish photo.",
+          "enum": ["aspect-[4/3]", "aspect-[16/9]", "aspect-square", "aspect-[4/5]", "aspect-[3/4]"]
+        },
+        "photoFit": {
+          "type": "string",
+          "description": "Optional image fit mode (cover or contain).",
+          "enum": ["cover", "contain"]
+        },
         "isIllustrative": {
           "type": "boolean",
           "description": "Whether the photo is marked as an illustrative image."

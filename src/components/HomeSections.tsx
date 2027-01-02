@@ -15,8 +15,16 @@ export function AboutPreview({ onNavigate }: HomeSectionProps) {
   const { content } = useCms();
   const { about } = content;
 
+  const introAspect = about.introPhotoAspect ?? 'aspect-[4/5]';
+  const introFit = about.introPhotoFit ?? 'contain';
+  const isIntroTall = introAspect === 'aspect-[4/5]' || introAspect === 'aspect-[3/4]';
+
   const introPhoto: AboutPhoto | undefined = about.introPhoto
-    ? { src: about.introPhoto, alt: about.introPhotoAlt || about.heading }
+    ? {
+        src: about.introPhoto,
+        alt: about.introPhotoAlt || about.heading,
+        fit: introFit,
+      }
     : undefined;
 
   return (
@@ -27,11 +35,13 @@ export function AboutPreview({ onNavigate }: HomeSectionProps) {
     >
       <div className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
         <RevealBlock>
-          <div className="grid grid-cols-1 gap-9 lg:grid-cols-[1fr_1.12fr] lg:items-center lg:gap-16 xl:gap-24">
+          <div className="grid grid-cols-1 gap-9 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16 xl:gap-24">
             <PhotoFrame
               photo={introPhoto}
               placeholderLabel={about.introPhotoPlaceholder}
-              className="aspect-[4/3] w-full lg:order-2"
+              className={`${introAspect} w-full lg:order-2 ${
+                isIntroTall ? 'mx-auto max-w-[440px] lg:ml-auto lg:mr-0' : ''
+              }`}
             />
 
             <div className="flex flex-col items-start lg:order-1">

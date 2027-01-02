@@ -431,10 +431,14 @@ export function MenuEditor({
                       value={item.photo ?? ''}
                       token={token}
                       alt={item.photoAlt ?? item.name}
+                      aspectClass={item.photoAspect ?? 'aspect-[4/3]'}
+                      fit={item.photoFit ?? 'cover'}
                       onChangeUrl={(url) =>
                         updateItem(item.id, { photo: url, isIllustrative: false })
                       }
                       onChangeAlt={(alt) => updateItem(item.id, { photoAlt: alt })}
+                      onChangeAspect={(photoAspect) => updateItem(item.id, { photoAspect })}
+                      onChangeFit={(photoFit) => updateItem(item.id, { photoFit })}
                       onNotify={onNotify}
                     />
 

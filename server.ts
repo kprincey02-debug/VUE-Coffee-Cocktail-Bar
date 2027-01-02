@@ -154,10 +154,6 @@ function getEnvTempPassword(): string {
   return typeof val === 'string' ? val.trim() : '';
 }
 
-function fingerprintSecret(secret: string): string {
-  return crypto.createHash('sha256').update(`vue-temp:${secret}`).digest('hex');
-}
-
 function pruneExpiredSessions(): void {
   const now = Date.now();
   for (const [token, session] of sessions.entries()) {
@@ -433,15 +429,14 @@ async function startServer(): Promise<void> {
     const state = readAuthState();
     const envTemp = getEnvTempPassword();
     const hasEnvTemp = envTemp.length > 0;
-    const envTempActive =
-      hasEnvTemp && state.envTempConsumedFingerprint !== fingerprintSecret(envTemp);
     const hasSavedPassword = Boolean(state.passwordHash && state.passwordSalt);
     const needsSetup = !hasEnvTemp && !hasSavedPassword;
     const lockRemainingMs = isLockedOut(state);
 
     res.json({
       needsSetup,
-      usingTempPassword: envTempActive,
+      usingTempPassword: false,
+      hasEnvPassword: hasEnvTemp,
       locked: lockRemainingMs > 0,
       lockRemainingSeconds: Math.ceil(lockRemainingMs / 1000),
       expectedUserIdHint: 'Admin User ID is required',
@@ -541,19 +536,13 @@ async function startServer(): Promise<void> {
 
     const userIdMatches = userId === ADMIN_USER_ID;
     let passwordMatches = false;
-    let requiresChange = false;
 
     if (userIdMatches) {
-      const envFingerprint = envTemp ? fingerprintSecret(envTemp) : null;
-      const envTempActive = Boolean(envTemp && state.envTempConsumedFingerprint !== envFingerprint);
-
-      if (envTempActive && verifyPlainSecret(password, envTemp)) {
+      if (envTemp && verifyPlainSecret(password, envTemp)) {
         passwordMatches = true;
-        requiresChange = true;
       } else if (hasSavedPassword && state.passwordHash && state.passwordSalt) {
         if (verifyPasswordHash(password, state.passwordHash, state.passwordSalt)) {
           passwordMatches = true;
-          requiresChange = state.mustChangePassword;
         }
       }
     }
@@ -577,19 +566,17 @@ async function startServer(): Promise<void> {
 
     state.failedAttempts = 0;
     state.lockedUntil = null;
-    if (requiresChange) {
-      state.mustChangePassword = true;
-    }
+    state.mustChangePassword = false;
     writeAuthState(state);
 
-    const session = createSession(requiresChange);
+    const session = createSession(false);
     res.json({
       token: session.token,
       user: {
         userId: session.userId,
         internalAccount: session.internalAccount,
         role: session.role,
-        mustChangePassword: session.mustChangePassword,
+        mustChangePassword: false,
       },
     });
   });
@@ -623,12 +610,6 @@ async function startServer(): Promise<void> {
     }
 
     const envTemp = getEnvTempPassword();
-    if (envTemp && verifyPlainSecret(body.newPassword, envTemp)) {
-      res.status(400).json({
-        error: 'Please choose a different password from the temporary password.',
-      });
-      return;
-    }
 
     if (!session.mustChangePassword) {
       const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
@@ -636,10 +617,11 @@ async function startServer(): Promise<void> {
         res.status(400).json({ error: 'Please enter your current password.' });
         return;
       }
-      const validCurrent =
+      const validSavedCurrent =
         Boolean(state.passwordHash && state.passwordSalt) &&
         verifyPasswordHash(currentPassword, state.passwordHash!, state.passwordSalt!);
-      if (!validCurrent) {
+      const validEnvCurrent = Boolean(envTemp && verifyPlainSecret(currentPassword, envTemp));
+      if (!validSavedCurrent && !validEnvCurrent) {
         res.status(401).json({ error: 'Current password is incorrect.' });
         return;
       }
@@ -651,9 +633,6 @@ async function startServer(): Promise<void> {
     state.mustChangePassword = false;
     state.failedAttempts = 0;
     state.lockedUntil = null;
-    if (envTemp) {
-      state.envTempConsumedFingerprint = fingerprintSecret(envTemp);
-    }
     writeAuthState(state);
 
     const currentToken = session.token;

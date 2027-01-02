@@ -11,7 +11,6 @@ import {
   Home,
   Image as ImageIcon,
   Inbox,
-  KeyRound,
   Lock,
   LogOut,
   Menu as MenuIcon,
@@ -82,6 +81,7 @@ interface AdminUser {
 interface LoginStatus {
   needsSetup: boolean;
   usingTempPassword: boolean;
+  hasEnvPassword?: boolean;
   locked: boolean;
   lockRemainingSeconds: number;
   minPasswordLength: number;
@@ -107,12 +107,6 @@ function AdminPanelInner({ onNavigate }: AdminProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  // Forced password change state (when logging in with temporary password secret)
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [changeBusy, setChangeBusy] = useState(false);
-  const [changeError, setChangeError] = useState<string | null>(null);
 
   // Firebase Cloud connection state (authorizes permanent Firestore saves)
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -188,7 +182,6 @@ function AdminPanelInner({ onNavigate }: AdminProps) {
           applyLocalContent(result.content);
         }
       } else {
-        // Still show the latest published Cloud content in editors until Google Cloud is connected for saving
         const pub = await loadPublicCmsFromCloud();
         setDraft(pub.content);
         setHasCloudData(pub.hasCloudData);
@@ -205,7 +198,7 @@ function AdminPanelInner({ onNavigate }: AdminProps) {
   }, [applyLocalContent, cloudAdminAllowed, firebaseUser, notify]);
 
   useEffect(() => {
-    if (token && adminUser && !adminUser.mustChangePassword) {
+    if (token && adminUser) {
       void loadAdminData();
     }
   }, [token, adminUser, cloudAdminAllowed, loadAdminData]);
@@ -383,38 +376,6 @@ function AdminPanelInner({ onNavigate }: AdminProps) {
       setAuthError('Network error. Please try again.');
     } finally {
       setAuthBusy(false);
-    }
-  };
-
-  const handleForceChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!token) return;
-    setChangeError(null);
-    setChangeBusy(true);
-    try {
-      const res = await fetch('/api/admin/change-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          newPassword,
-          confirmPassword: confirmNewPassword,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setChangeError(data.error || 'Could not update password.');
-        return;
-      }
-      setAdminUser(data.user);
-      setNewPassword('');
-      setConfirmNewPassword('');
-    } catch {
-      setChangeError('Network error. Please try again.');
-    } finally {
-      setChangeBusy(false);
     }
   };
 
@@ -624,55 +585,6 @@ function AdminPanelInner({ onNavigate }: AdminProps) {
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ---------- Forced Password Reset ----------
-  if (adminUser.mustChangePassword) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#22141A] px-5 py-12 text-[#F4E9DF]">
-        <div className="w-full max-w-[440px] border border-[#CDA67A]/35 bg-[#2A1920] p-7 shadow-2xl sm:p-10">
-          <div className="mb-7 text-center">
-            <KeyRound className="mx-auto mb-3 h-8 w-8 text-[#CDA67A]" strokeWidth={1.5} />
-            <h1 className="font-marcellus text-[28px] text-[#F4E9DF]">Set Your New Password</h1>
-            <p className="mt-2 font-roboto text-[14px] text-[#F4E9DF]/75">
-              Please replace your temporary password before continuing (minimum 8 characters).
-            </p>
-          </div>
-          {changeError && (
-            <div role="alert" className="mb-4 border border-[#E6A48C]/45 bg-[#3D1F22] px-4 py-3 font-roboto text-[13.5px] text-[#F7CFC1]">
-              {changeError}
-            </div>
-          )}
-          <form onSubmit={handleForceChangePassword} className="space-y-4" noValidate>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password (min 8 characters)"
-              className="min-h-[48px] w-full border border-[#CDA67A]/35 bg-[#1B0F14] px-4 font-roboto text-[15px] text-[#F4E9DF] focus:border-[#CDA67A] focus:outline-none"
-            />
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={confirmNewPassword}
-              onChange={(e) => setConfirmNewPassword(e.target.value)}
-              placeholder="Confirm new password"
-              className="min-h-[48px] w-full border border-[#CDA67A]/35 bg-[#1B0F14] px-4 font-roboto text-[15px] text-[#F4E9DF] focus:border-[#CDA67A] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={changeBusy}
-              className="flex min-h-[52px] w-full cursor-pointer items-center justify-center bg-[#CDA67A] font-marcellus text-[16px] text-[#22141A] hover:bg-[#D8B58D]"
-            >
-              {changeBusy ? 'Updating…' : 'Save New Password & Continue'}
-            </button>
-          </form>
         </div>
       </div>
     );
